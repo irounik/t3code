@@ -255,6 +255,29 @@ describe("ServerBrowserContexts", () => {
     },
   );
 
+  it("starts the next browser after restart without waiting for the previous launch", async () => {
+    const first = Promise.withResolvers<Browser>();
+    const started = Promise.withResolvers<void>();
+    const second = makeBrowser();
+    launches.launch
+      .mockImplementationOnce(() => {
+        started.resolve();
+        return first.promise;
+      })
+      .mockResolvedValueOnce(second as unknown as Browser);
+    const pool = new ServerBrowserContexts(options());
+    const pending = pool.contextFor("default", "agent");
+    await started.promise;
+    await pool.restart();
+    const next = await pool.contextFor("default", "next");
+    expect(launches.launch).toHaveBeenCalledTimes(2);
+    expect(second.newContext).toHaveBeenCalledOnce();
+    first.resolve(makeBrowser() as unknown as Browser);
+    await pending.catch(() => undefined);
+    await next.close();
+    await pool.close();
+  });
+
   it("retries a failed startup on a later request with sandboxing still enabled", async () => {
     const browser = makeBrowser();
     launches.launch

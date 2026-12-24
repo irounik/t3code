@@ -17,6 +17,7 @@ import {
 import { readEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { AppText as Text } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
 import { useRef, useState } from "react";
@@ -439,6 +440,46 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     disabled={disabledFor("enableAgentBrowserAccess")}
                     onValueChange={(value) => write({ enableAgentBrowserAccess: value })}
                   />
+                  {!projectSelected &&
+                  targets.every(
+                    (target) =>
+                      target.environment.serverConfig.environment.capabilities
+                        .browserExecutablePath === true,
+                  ) ? (
+                    <View className="gap-2 px-4 py-3">
+                      <Text className="text-sm text-foreground-muted">
+                        {gt`Choose a Chromium executable on this environment, or leave this empty to download T3 Code's headless browser.`}
+                      </Text>
+                      <Text className="text-sm text-foreground" numberOfLines={1}>
+                        {isMixed("browserExecutablePath")
+                          ? gt`Mixed`
+                          : (uniform("browserExecutablePath") ?? "") === ""
+                            ? gt`Downloaded browser`
+                            : uniform("browserExecutablePath")}
+                      </Text>
+                      {targets.length === 1 && targets[0] ? (
+                        <Button
+                          label={gt`Choose file`}
+                          tone="secondary"
+                          disabled={disabledFor("browserExecutablePath")}
+                          onPress={() =>
+                            navigation.navigate("PreviewBrowserFilePicker", {
+                              environmentId: String(targets[0]!.environment.environmentId),
+                            })
+                          }
+                        />
+                      ) : null}
+                      {!isMixed("browserExecutablePath") &&
+                      (uniform("browserExecutablePath") ?? "") !== "" ? (
+                        <Button
+                          label={gt`Use the downloaded browser`}
+                          tone="text"
+                          disabled={disabledFor("browserExecutablePath")}
+                          onPress={() => write({ browserExecutablePath: "" })}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
                 </SettingsSection>
                 <AutoSettleSettingsRows write={write} pending={pendingWrites > 0} />
                 {rememberedApprovals.length > 0 ? (

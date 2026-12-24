@@ -321,6 +321,7 @@ export function resolveActiveReferenceCopyTarget(
           resolve,
         );
       }
+      case "browser-file":
       case "pull-requests":
       case "subagents":
       case "device":

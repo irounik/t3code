@@ -1,7 +1,11 @@
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { DeviceHostUpdates } from "../device/DeviceHostUpdates";
 import { DeviceToolVersions } from "../device/DeviceToolVersions";
-import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+import {
+  useScopedSettings,
+  useScopedSettingsMixed,
+  useUpdateScopedSettings,
+} from "./useScopedSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { DeviceSourcesSettings } from "./DeviceSourcesSettings";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
@@ -54,6 +58,7 @@ import { type MessageResolver } from "../../i18n/messages";
 import { ScreenRotationIcon } from "~/browser/ScreenRotationIcon";
 import { resolveEnvironmentOptionLabel } from "~/components/BranchToolbar.logic";
 import { previewBridge } from "~/components/preview/previewBridge";
+import { PreviewBrowserFilePicker } from "~/components/preview/PreviewBrowserFilePicker";
 import { cn, randomUUID } from "~/lib/utils";
 import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
 import { deviceEnvironment, useDeviceState } from "~/state/device";
@@ -92,6 +97,7 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
+import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { DraftInput } from "../ui/draft-input";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
@@ -1104,6 +1110,75 @@ function DeviceIntegrationControls({
   );
 }
 
+function BrowserExecutablePathSetting() {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const { scope, targets, connectedEnvironments } = useSettingsScope();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const mixed = useScopedSettingsMixed(["browserExecutablePath"]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  if (scope.kind === "project" || scope.kind === "checkout") return null;
+  if (
+    connectedEnvironments.some(
+      (environment) =>
+        environment.serverConfig?.environment.capabilities.browserExecutablePath !== true,
+    )
+  )
+    return null;
+  const saved = settings.browserExecutablePath ?? "";
+  const environmentId = targets.length === 1 ? targets[0]?.environmentId : undefined;
+
+  return (
+    <>
+      <SettingsRow
+        serverScoped
+        settingKeys={["browserExecutablePath"]}
+        {...searchableSetting("browser-executable-path")}
+        description={gt`Choose a Chromium executable on this environment, or leave this empty to download T3 Code's headless browser. T3CODE_BROWSER_EXECUTABLE_PATH fills this in once if it has never been set.`}
+        resetAction={
+          mixed || saved !== "" ? (
+            <SettingResetButton
+              ariaLabel={gt`Use the downloaded preview browser`}
+              onClick={() => updateSettings({ browserExecutablePath: "" })}
+            />
+          ) : null
+        }
+        control={
+          <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-80">
+            <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" dir="ltr">
+              {mixed ? gt`Mixed` : saved === "" ? gt`Downloaded browser` : saved}
+            </p>
+            {environmentId ? (
+              <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
+                {gt`Choose file`}
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
+      {environmentId ? (
+        <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+          <DialogPopup className="flex h-[min(36rem,80vh)] max-w-lg flex-col">
+            <DialogHeader className="sr-only">
+              <DialogTitle>{gt`Choose a Chromium executable`}</DialogTitle>
+              <DialogDescription>
+                {gt`Open folders on this environment, then choose the browser file.`}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex min-h-0 flex-1 flex-col">
+              <PreviewBrowserFilePicker
+                environmentId={environmentId}
+                onPicked={() => setPickerOpen(false)}
+              />
+            </div>
+          </DialogPopup>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
 function AgentBrowserAccessSetting() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
@@ -1700,6 +1775,9 @@ export function BrowserSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="browser-agent-access" title={gt`Agent access`}>
         <AgentBrowserAccessSetting />
+      </SettingsSection>
+      <SettingsSection id="browser-host" title={gt`Preview browser`}>
+        <BrowserExecutablePathSetting />
       </SettingsSection>
       <SettingsSection id="browser" title={gt`Browsing`}>
         <SettingsUnavailableGroup message={desktopOnlyMessage}>

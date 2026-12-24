@@ -3,7 +3,8 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { previewBrowserSetupOffered } from "@t3tools/client-runtime/preview/preview-browser-setup";
 import {
   DEFAULT_BROWSER_PROFILE_ID,
   INCOGNITO_BROWSER_PROFILE_ID,
@@ -76,7 +77,8 @@ import { startPanelOpen, useRightPanelStore } from "~/rightPanelStore";
 
 import { effectiveShortcutsForCommand, shortcutLabelForCommand } from "~/keybindings";
 import { randomUUID } from "~/lib/utils";
-import { primaryServerKeybindingsAtom } from "~/state/server";
+import { primaryServerKeybindingsAtom, serverEnvironment } from "~/state/server";
+import { PreviewBrowserPathSetup } from "./PreviewBrowserPathSetup";
 import { PreviewAnnotationSpeech } from "./PreviewAnnotationSpeech";
 import { previewBridge } from "./previewBridge";
 import { subscribePreviewAction } from "./previewActionBus";
@@ -279,6 +281,14 @@ export function PreviewView({
   const [serverControlledTabId, setServerControlledTabId] = useState<string | null>(null);
   const serverInputDisabled = isServerTab && serverControlledTabId !== runtimeTabId;
   const [serverStreamSettledTabId, setServerStreamSettledTabId] = useState<string | null>(null);
+  const [serverUnavailable, setServerUnavailable] = useState<string | null>(null);
+  const [browserPathSetupDismissed, setBrowserPathSetupDismissed] = useState(false);
+  if (browserPathSetupDismissed && serverUnavailable !== null) {
+    setBrowserPathSetupDismissed(false);
+  }
+  const serverSettings = useAtomValue(serverEnvironment.settingsValueAtom(threadRef.environmentId));
+  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(threadRef.environmentId));
+  const canWriteSettings = useEnvironmentScope(threadRef.environmentId, AuthSettingsWriteScope);
   // A desktop page that mounted before its tab went headless leaves its stale state here.
   const desktopOverlay =
     tabId && !isServerTab ? (previewState.desktopByTabId[tabId] ?? null) : null;
@@ -1168,7 +1178,7 @@ export function PreviewView({
               style={{ top: viewport._tag !== "fill" ? BROWSER_DEVICE_TOOLBAR_HEIGHT : 0 }}
             >
               <ServerBrowserSurface
-                key={runtimeTabId}
+                key={`${runtimeTabId}:${serverSettings?.browserExecutablePath ?? ""}`}
                 ref={serverSurfaceRef}
                 environmentId={threadRef.environmentId}
                 threadId={threadRef.threadId}
@@ -1179,8 +1189,15 @@ export function PreviewView({
                     : null
                 }
                 visible={visible}
-                onFirstFrame={() => setServerStreamSettledTabId(runtimeTabId)}
-                onNoFrames={() => setServerStreamSettledTabId(runtimeTabId)}
+                onFirstFrame={() => {
+                  setServerStreamSettledTabId(runtimeTabId);
+                  setServerUnavailable(null);
+                }}
+                onNoFrames={() => {
+                  setServerStreamSettledTabId(runtimeTabId);
+                  setServerUnavailable(null);
+                }}
+                onUnavailable={setServerUnavailable}
                 onControl={(control) =>
                   setServerControlledTabId(control?.controller === "you" ? runtimeTabId : null)
                 }
@@ -1216,6 +1233,28 @@ export function PreviewView({
             recentEntries={recentHistoryEntries}
             onRemoveRecent={(url) => removeUrlForThread(threadRef, url)}
             onOpenUrl={(next) => void handleOpenServerUrl(next)}
+          />
+        ) : null}
+        {isServerTab &&
+        canWriteSettings &&
+        serverConfig?.environment.capabilities.browserExecutablePath === true &&
+        previewBrowserSetupOffered({
+          path: serverSettings?.browserExecutablePath,
+          unavailable: serverUnavailable,
+          previewReady:
+            !showEmptyState &&
+            serverStreamSettledTabId === runtimeTabId &&
+            serverUnavailable === null,
+          dismissed: browserPathSetupDismissed,
+        }) ? (
+          <PreviewBrowserPathSetup
+            saving={false}
+            error={null}
+            status={serverUnavailable}
+            {...(showEmptyState && serverUnavailable === null
+              ? { onUseDownload: () => setBrowserPathSetupDismissed(true) }
+              : {})}
+            onChoose={() => useRightPanelStore.getState().open(threadRef, "browser-file")}
           />
         ) : null}
         {snapshot && desktopOverlay ? (

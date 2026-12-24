@@ -86,6 +86,7 @@ import { PENDING_ATTACHMENT_THREAD_SEGMENT } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import { resolveRootCliCommand } from "../cli/invocation.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
@@ -105,7 +106,7 @@ import { rawAsset } from "../rawAsset.ts";
 
 type ServerBrowserContextsLike = Pick<
   ServerBrowserContexts,
-  "contextFor" | "scratchPage" | "connectDesktopPage" | "clearProfile" | "close"
+  "contextFor" | "scratchPage" | "connectDesktopPage" | "clearProfile" | "close" | "restart"
 >;
 
 interface ServerBrowserContextsFactory {
@@ -613,6 +614,8 @@ const make = Effect.gen(function* () {
   const broker = yield* PreviewAutomationBroker.PreviewAutomationBroker;
   const environment = yield* ServerEnvironment.ServerEnvironment;
   const previewBrowser = yield* PreviewBrowser.PreviewBrowser;
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  let browserPathGeneration = 0;
   const desktopChannel = yield* DesktopBrowserChannel.DesktopBrowserChannel;
   const agentTurns = yield* (yield* PreviewAgentActivity.PreviewAgentActivity).changes;
   const runFork = Effect.runForkWith(yield* Effect.context<never>());
@@ -1964,7 +1967,16 @@ const make = Effect.gen(function* () {
     if (pending?.promise) return pending.promise;
     const existing = tabs.get(key);
     if (existing) return Promise.resolve(existing);
-    const opening = createTab(snapshot)
+    const generation = browserPathGeneration;
+    let opening: Promise<ServerTab>;
+    opening = createTab(snapshot)
+      .then((tab) => {
+        if (generation !== browserPathGeneration) {
+          dropTab(tab, false);
+          throw new Error("The preview browser path changed.");
+        }
+        return tab;
+      })
       .catch((cause: unknown) => {
         runFork(
           Effect.logWarning(
@@ -1975,6 +1987,7 @@ const make = Effect.gen(function* () {
         throw cause;
       })
       .finally(() => {
+        if (pendingTabs.get(key)?.promise !== opening) return;
         pendingTabs.delete(key);
         closedPendingTabs.delete(key);
       });
@@ -4274,6 +4287,24 @@ const make = Effect.gen(function* () {
     Effect.forever,
     Effect.forkScoped,
   );
+  if (Option.isSome(serverSettings)) {
+    const changes = yield* serverSettings.value.subscribeChanges;
+    let browserPath = (yield* serverSettings.value.getSettings).browserExecutablePath;
+    yield* changes.pipe(
+      Stream.runForEach((next) =>
+        Effect.promise(async () => {
+          if (next.browserExecutablePath === browserPath) return;
+          browserPath = next.browserExecutablePath;
+          browserPathGeneration += 1;
+          pendingTabs.clear();
+          for (const tab of tabs.values()) dropTab(tab, false);
+          await contexts.restart();
+        }),
+      ),
+      Effect.forkScoped,
+    );
+  }
+
   yield* Effect.addFinalizer(() =>
     Effect.promise(async () => {
       await contexts.close();

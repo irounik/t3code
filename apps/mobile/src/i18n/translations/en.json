@@ -7623,5 +7623,13 @@
   "189c02b65f66cd67": ["On ", ["environments"], " it can sign back in through T3 Connect, because approval is off."],
   "a8e582922e9a7ff3": "Allowed",
   "874596678e6f3e2c": "Not granted",
-  "5517dfe58a4742e8": "Filter settings environments"
+  "5517dfe58a4742e8": "Filter settings environments",
+  "338dfd25938677c4": "Downloaded browser",
+  "5e53fc1ab5639e33": "The save failed.",
+  "478df6eac842d880": "Set a preview browser",
+  "315bb445713b7003": "Choose browser",
+  "cf6a9d19804b5af2": "Up",
+  "18b26afc530910f7": "Choose a Chromium executable on this environment, or leave this empty to download T3 Code's headless browser.",
+  "ce93fe471803c629": "Use the downloaded browser",
+  "11f85dc6b58da38a": "Choose a Chromium executable on this environment, or leave the download running."
 }

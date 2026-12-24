@@ -10,6 +10,7 @@ import { ThreadAttachmentScreen } from "../features/files/AttachmentScreen.tsx";
 import { ImagePreviewScreen } from "../features/files/FilePreviews.tsx";
 import { ThreadFileScreen } from "../features/files/FileScreen.tsx";
 import { ThreadFilesScreen } from "../features/files/FilesScreen.tsx";
+import { PreviewBrowserFilePickerScreen } from "../features/browser/PreviewBrowserFilePickerScreen.tsx";
 import { VideoPreviewScreen } from "../features/files/VideoFilePreview.tsx";
 import { IssueEditScreen } from "../features/issues/IssueEditScreen.tsx";
 import { IssueFilterSearchScreen } from "../features/issues/IssueFilterSearchScreen.tsx";
@@ -222,6 +223,11 @@ export function detailScreens(m: MessageResolver) {
         name="ThreadFiles"
         component={ThreadFilesScreen}
         options={{ title: m(msg("Files")) }}
+      />
+      <DetailStack.Screen
+        name="PreviewBrowserFilePicker"
+        component={PreviewBrowserFilePickerScreen}
+        options={{ title: m(msg("Choose browser")) }}
       />
       <DetailStack.Screen
         name="ThreadFile"

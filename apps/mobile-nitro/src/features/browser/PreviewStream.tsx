@@ -27,6 +27,7 @@ import {
   previewStreamMessage,
   type PreviewStreamConfiguration,
 } from "./previewStreamDocument.ts";
+import { PreviewBrowserPathSetup } from "./PreviewBrowserPathSetup.tsx";
 import { previewPromptText } from "./previewPromptText.ts";
 
 // apps/mobile's PreviewStreamWebView: the server browser tab's frames, drawn by
@@ -194,6 +195,7 @@ function AuthorizedPreviewStream(
 
 function PreviewStreamDocumentView(
   props: StreamBridge & {
+    readonly environmentId: EnvironmentId;
     readonly configuration: string;
     readonly background: string;
     readonly onUnauthorizedMessage: () => boolean;
@@ -202,7 +204,16 @@ function PreviewStreamDocumentView(
     readonly onRecoverProcess: () => boolean;
   },
 ) {
-  const { compact, background, pdfUri, onRetry, onRecoverProcess, configuration, ref } = props;
+  const {
+    compact,
+    background,
+    pdfUri,
+    onRetry,
+    onRecoverProcess,
+    configuration,
+    ref,
+    environmentId,
+  } = props;
   const theme = useTheme();
   const m = useMessages();
   const run = useRef<RunScript | null>(null);
@@ -532,6 +543,14 @@ function PreviewStreamDocumentView(
               label={hostSetup ? m(msg("Try again")) : m(msg("Reconnect"))}
               tone="secondary"
               onPress={onRetry}
+            />
+          ) : null}
+          {!compact ? (
+            <PreviewBrowserPathSetup
+              environmentId={environmentId}
+              unavailable={status === "error" ? error : null}
+              previewReady={false}
+              onSaved={onRetry}
             />
           ) : null}
         </View>

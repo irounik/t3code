@@ -73,6 +73,7 @@ const fakeContextsLayer = Layer.succeed(ServerBrowser.ServerBrowserContextsProvi
       return { browser: browser as unknown as Browser, page: context.page as unknown as Page };
     },
     async clearProfile() {},
+    async restart() {},
     async close() {
       for (const context of contexts) await context.close();
     },

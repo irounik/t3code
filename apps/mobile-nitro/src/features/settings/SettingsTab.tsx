@@ -62,6 +62,7 @@ import { ScheduledTaskBranchScreen, ScheduledTaskThreadScreen } from "./Schedule
 import { ScheduledTaskScreen, ScheduledTasksScreen } from "./ScheduledTasksScreen.tsx";
 import { HomeWidgetsScreen } from "./HomeWidgetsScreen.tsx";
 import { SERVER_SETTINGS_TITLES, ServerSettingsScreen } from "./ServerSettingsScreen.tsx";
+import { PreviewBrowserFilePickerScreen } from "../browser/PreviewBrowserFilePickerScreen.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 import { IssueTrackerScreen, SourceControlProviderScreen } from "./SourceControlScreens.tsx";
 import { ThreadRowsScreen } from "./ThreadRowsScreen.tsx";
@@ -336,6 +337,11 @@ export function SettingsTab() {
         component={ServerSettingsScreen}
         getId={({ params }) => params.page}
         options={({ route }) => ({ title: m(SERVER_SETTINGS_TITLES[route.params.page]) })}
+      />
+      <SettingsStack.Screen
+        name="PreviewBrowserFilePicker"
+        component={PreviewBrowserFilePickerScreen}
+        options={{ title: m(msg("Choose browser")) }}
       />
       <SettingsStack.Screen
         name="SourceControlProvider"

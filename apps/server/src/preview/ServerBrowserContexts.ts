@@ -441,6 +441,21 @@ export class ServerBrowserContexts {
     }
   }
 
+  /** Drops launched browsers so the next tab starts the executable settings name now. */
+  async restart() {
+    if (this.closing) return;
+    clearTimeout(this.idleTimer);
+    const pending = [...this.contexts.values()];
+    this.contexts.clear();
+    const browser = this.browser;
+    this.browser = undefined;
+    // A launch still waiting on the download must not hold the new path.
+    for (const context of pending) {
+      void context.then((opened) => opened.close()).catch(Function.constVoid);
+    }
+    void browser?.then((launched) => launched.close()).catch(Function.constVoid);
+  }
+
   close() {
     this.closing ??= this.dispose();
     return this.closing;

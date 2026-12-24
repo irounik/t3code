@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import -- Effect has no incremental digest.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect has no incremental digest or execute-access check.
 import * as EffectNodeStream from "@effect/platform-node/NodeStream";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
@@ -19,8 +19,10 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as NodeCrypto from "node:crypto";
+import * as NodeFSP from "node:fs/promises";
 
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { openZipArchive } from "../zipArchive.ts";
 
 // Update the version, sizes and hashes from each chrome-headless-shell zip listed at
@@ -128,7 +130,7 @@ export class PreviewBrowserUnsupportedError extends Schema.TaggedError<PreviewBr
 export class PreviewBrowser extends Context.Service<
   PreviewBrowser,
   {
-    /** Starts installation on first call; returns progress after a bounded wait while installation continues. */
+    /** Uses the configured executable, or starts a managed install with a bounded wait for progress. */
     readonly executable: Effect.Effect<
       string,
       PreviewBrowserInstallError | PreviewBrowserInstallingError | PreviewBrowserUnsupportedError
@@ -142,6 +144,8 @@ export interface PreviewBrowserOptions {
   readonly release?: PreviewBrowserRelease | null;
   /** How long a caller waits on an install in progress. Provider tool calls time out near 60s. */
   readonly wait?: Duration.Input;
+  /** Current override. Null or empty uses the managed download. Read on every call. */
+  readonly configuredPath?: Effect.Effect<string | null>;
 }
 
 const DOWNLOAD_TIMEOUT = "15 minutes";
@@ -435,15 +439,97 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
     }
   }).pipe(Effect.withSpan("PreviewBrowser.executable"));
 
-  const installed = release === null ? Effect.succeedNone : installedExecutable(release);
+  const managedInstalled = release === null ? Effect.succeedNone : installedExecutable(release);
 
-  return PreviewBrowser.of({ executable, installed });
+  const envConfiguredPath = yield* Effect.map(HostProcess.Environment, (environment) => {
+    const value = environment.T3CODE_BROWSER_EXECUTABLE_PATH?.trim() ?? "";
+    return value === "" ? null : value;
+  });
+  const readConfiguredPath = (options.configuredPath ?? Effect.succeed(envConfiguredPath)).pipe(
+    Effect.map((value) => {
+      const trimmed = value?.trim() ?? "";
+      return trimmed === "" ? null : trimmed;
+    }),
+  );
+
+  const configuredExecutable = Effect.fn("PreviewBrowser.configuredExecutable")(function* (
+    configuredPath: string,
+  ) {
+    const invalidPath = new PreviewBrowserInstallError({
+      detail: "The preview browser path must be an absolute path to an executable file.",
+    });
+    if (!path.isAbsolute(configuredPath)) return yield* invalidPath;
+    const info = yield* fs
+      .stat(configuredPath)
+      .pipe(
+        Effect.mapError(
+          wrapFailure("Could not read the preview browser path. Check the file and permissions."),
+        ),
+      );
+    if (info.type !== "File" || (platform !== "win32" && (info.mode & 0o111) === 0)) {
+      return yield* invalidPath;
+    }
+    yield* Effect.tryPromise({
+      try: () => NodeFSP.access(configuredPath, NodeFSP.constants.X_OK),
+      catch: () => invalidPath,
+    });
+    return configuredPath;
+  });
+
+  const resolvedExecutable = Effect.gen(function* () {
+    const configured = yield* readConfiguredPath;
+    if (configured !== null) return yield* configuredExecutable(configured);
+    return yield* executable;
+  }).pipe(Effect.withSpan("PreviewBrowser.executable"));
+
+  const installed = Effect.gen(function* () {
+    const configured = yield* readConfiguredPath;
+    if (configured !== null) {
+      return yield* configuredExecutable(configured).pipe(
+        Effect.asSome,
+        Effect.orElseSucceed(() => Option.none<string>()),
+      );
+    }
+    return yield* managedInstalled;
+  });
+
+  return PreviewBrowser.of({ executable: resolvedExecutable, installed });
+});
+
+const environmentBrowserPath = Effect.map(HostProcess.Environment, (environment) => {
+  const value = environment.T3CODE_BROWSER_EXECUTABLE_PATH?.trim() ?? "";
+  return value === "" ? null : value;
 });
 
 export const layer = Layer.effect(
   PreviewBrowser,
   Effect.gen(function* () {
     const config = yield* ServerConfig.ServerConfig;
-    return yield* makePreviewBrowser({ baseDir: config.baseDir });
+    const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+    const envPath = yield* environmentBrowserPath;
+    if (Option.isSome(settings)) {
+      yield* Effect.gen(function* () {
+        const current = yield* settings.value.getSettings;
+        if (current.browserExecutablePath !== null || envPath === null) return;
+        yield* settings.value.updateSettings({ browserExecutablePath: envPath });
+      }).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logWarning("Could not seed the preview browser path from the environment.", {
+            cause,
+          }),
+        ),
+      );
+    }
+    const configuredPath = Option.isSome(settings)
+      ? settings.value.getSettings.pipe(
+          Effect.map((current) => {
+            // Null means the seed did not stick; keep honoring the environment for this process.
+            if (current.browserExecutablePath === null) return envPath;
+            return current.browserExecutablePath === "" ? null : current.browserExecutablePath;
+          }),
+          Effect.orElseSucceed(() => envPath),
+        )
+      : Effect.succeed(envPath);
+    return yield* makePreviewBrowser({ baseDir: config.baseDir, configuredPath });
   }),
 );

@@ -665,6 +665,8 @@ function surfaceTitle(
       return resolve(msg("Diff"));
     case "files":
       return resolve(msg("Files"));
+    case "browser-file":
+      return resolve(msg("Choose browser"));
     case "file":
       return surface.relativePath.slice(
         Math.max(surface.relativePath.lastIndexOf("/"), surface.relativePath.lastIndexOf("\\")) + 1,
@@ -760,6 +762,7 @@ function SurfaceIcon({
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
     case "files":
+    case "browser-file":
       return <Files className="size-3 shrink-0" />;
     case "file":
       return (
