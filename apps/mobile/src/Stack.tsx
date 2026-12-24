@@ -64,6 +64,7 @@ import { ReviewSheet } from "./features/review/ReviewSheet";
 import { ThreadTerminalRouteScreen } from "./features/terminal/ThreadTerminalRouteScreen";
 import { DevicePreviewRouteScreen } from "./features/devices/DevicePreviewRouteScreen";
 import { BrowserPreviewRouteScreen } from "./features/browser/BrowserPreviewRouteScreen";
+import { PreviewBrowserFilePickerScreen } from "./features/browser/PreviewBrowserFilePickerScreen";
 import { LocalPreviewRouteScreen } from "./features/browser/LocalPreviewRouteScreen";
 import { GitBranchesSheet } from "./features/threads/git/GitBranchesSheet";
 import { GitCommitSheet } from "./features/threads/git/GitCommitSheet";
@@ -247,6 +248,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   NewTaskRepositories: msg("Repositories"),
   AddProject: msg("Add project"),
   ThreadFiles: msg("Files"),
+  PreviewBrowserFilePicker: msg("Choose browser"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
   SettingsLegal: msg("Legal"),
   ConnectOnboarding: msg`Set up ${{ product: "T3 Connect" }}`,
@@ -830,6 +832,10 @@ const RootStackConfig = createWorkspaceStackNavigator({
       screen: BrowserPreviewRouteScreen,
       linking: `${THREAD_LINKING_PREFIX}/browser`,
       options: immersiveRoute({ fullWidth: true }),
+    }),
+    PreviewBrowserFilePicker: createNativeStackScreen({
+      screen: PreviewBrowserFilePickerScreen,
+      options: pageRoute(),
     }),
     ThreadLocalPreview: createNativeStackScreen({
       screen: LocalPreviewRouteScreen,

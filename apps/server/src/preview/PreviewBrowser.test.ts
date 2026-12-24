@@ -78,6 +78,8 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
     readonly version?: string;
     readonly archive?: Buffer;
     readonly sha256?: string;
+    readonly configuredPath?: string | null;
+    readonly environment?: NodeJS.ProcessEnv;
   } = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -97,9 +99,13 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
       bytes: archive.byteLength,
       sha256,
     },
+    ...(options.configuredPath === undefined
+      ? {}
+      : { configuredPath: Effect.succeed(options.configuredPath) }),
   }).pipe(
     Effect.provideService(HostProcess.Platform, hostPlatform),
     Effect.provideService(HostProcess.Architecture, "x64"),
+    Effect.provideService(HostProcess.Environment, options.environment ?? {}),
     Effect.provideService(
       HttpClient.HttpClient,
       HttpClient.make((request) =>
@@ -118,6 +124,78 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PreviewBrowser", (it) => {
+  it.effect("uses the configured executable without installing", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const executable = path.join(directory, "chromium");
+      yield* fs.writeFileString(executable, "#!/bin/sh\n", { mode: 0o755 });
+      const { browser, baseDir, requests } = yield* makeHarness({ configuredPath: executable });
+
+      expect(yield* browser.installed).toEqual(Option.some(executable));
+      expect(yield* browser.executable).toBe(executable);
+      expect(requests).toEqual([]);
+      expect(yield* fs.exists(path.join(baseDir, "tools"))).toBe(false);
+    }),
+  );
+
+  it.effect("uses T3CODE_BROWSER_EXECUTABLE_PATH when no setting is supplied", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const executable = path.join(directory, "chromium");
+      yield* fs.writeFileString(executable, "#!/bin/sh\n", { mode: 0o755 });
+      const { browser, requests } = yield* makeHarness({
+        environment: { T3CODE_BROWSER_EXECUTABLE_PATH: executable },
+      });
+
+      expect(yield* browser.executable).toBe(executable);
+      expect(requests).toEqual([]);
+    }),
+  );
+
+  it.effect(
+    "lets an empty setting keep the download even when the environment names a browser",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const directory = yield* fs.makeTempDirectoryScoped();
+        const executable = path.join(directory, "chromium");
+        yield* fs.writeFileString(executable, "#!/bin/sh\n", { mode: 0o755 });
+        const { browser, requests } = yield* makeHarness({
+          configuredPath: "",
+          environment: { T3CODE_BROWSER_EXECUTABLE_PATH: executable },
+        });
+
+        expect(yield* browser.executable).not.toBe(executable);
+        expect(requests).toHaveLength(1);
+      }),
+  );
+
+  it.effect.each([
+    { name: "a relative path", value: "./chromium", absolute: false },
+    { name: "a missing file", value: "missing", absolute: true },
+  ])("rejects $name without falling back to a download", (testCase) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const { browser, baseDir, requests } = yield* makeHarness({
+        configuredPath: testCase.absolute ? path.join(directory, testCase.value) : testCase.value,
+      });
+
+      expect(yield* browser.installed).toEqual(Option.none());
+      const error = yield* browser.executable.pipe(Effect.flip);
+      expect(error._tag).toBe("PreviewBrowserInstallError");
+      expect(error.message).toContain("preview browser path");
+      expect(requests).toEqual([]);
+      expect(yield* fs.exists(path.join(baseDir, "tools"))).toBe(false);
+    }),
+  );
+
   it.effect("retains another version when installing 1.2.3", () =>
     Effect.gen(function* () {
       const current = "1.2.3";

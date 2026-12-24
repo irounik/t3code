@@ -737,6 +737,59 @@ export function ServerSettingsScreen() {
                 m(msg("Agent browser access")),
                 m(msg("Allow agents to use the in-app preview browser.")),
               )}
+              {!projectSelected &&
+              targets.every(
+                (target) =>
+                  target.environment.serverConfig.environment.capabilities.browserExecutablePath ===
+                  true,
+              ) ? (
+                <View
+                  key={`browser-path:${isMixed("browserExecutablePath")}:${uniform("browserExecutablePath") ?? ""}`}
+                  layout={{
+                    gap: 8,
+                    paddingLeft: 18,
+                    paddingRight: 18,
+                    paddingTop: 12,
+                    paddingBottom: 14,
+                  }}
+                >
+                  <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+                    {m(
+                      msg(
+                        "Choose a Chromium executable on this environment, or leave this empty to download T3 Code's headless browser.",
+                      ),
+                    )}
+                  </Text>
+                  <Text fontSize={14} color={theme.foreground} numberOfLines={1}>
+                    {isMixed("browserExecutablePath")
+                      ? m(msg("Mixed"))
+                      : (uniform("browserExecutablePath") ?? "") === ""
+                        ? m(msg("Downloaded browser"))
+                        : (uniform("browserExecutablePath") ?? "")}
+                  </Text>
+                  {targets.length === 1 && targets[0] ? (
+                    <Button
+                      label={m(msg("Choose file"))}
+                      tone="secondary"
+                      disabled={disabledFor("browserExecutablePath")}
+                      onPress={() =>
+                        navigation.navigate("PreviewBrowserFilePicker", {
+                          environmentId: targets[0]!.environment.environmentId,
+                        })
+                      }
+                    />
+                  ) : null}
+                  {!isMixed("browserExecutablePath") &&
+                  (uniform("browserExecutablePath") ?? "") !== "" ? (
+                    <Button
+                      label={m(msg("Use the downloaded browser"))}
+                      tone="text"
+                      disabled={disabledFor("browserExecutablePath")}
+                      onPress={() => write({ browserExecutablePath: "" })}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
             </GroupedSection>
             {!projectSelected && autoSettleRef !== null ? (
               <GroupedSection title={m(msg("Usage limits"))}>

@@ -24,6 +24,7 @@ const RIGHT_PANEL_KINDS = [
   "diff",
   "files",
   "file",
+  "browser-file",
   "preview",
   "device",
   "terminal",
@@ -67,6 +68,7 @@ export type RightPanelSurface =
       /** Set when breadcrumbs moved a folder browser up to the workspace root. */
       folderTrail?: string;
     }
+  | { id: "browser-file"; kind: "browser-file" }
   | {
       id: `file:${string}` | `attachment:${string}`;
       kind: "file";
@@ -358,6 +360,8 @@ const singletonSurface = (
       return { id: "diff", kind };
     case "files":
       return { id: "files", kind };
+    case "browser-file":
+      return { id: "browser-file", kind };
     case "pull-requests":
       return { id: "pull-requests", kind };
     case "subagents":

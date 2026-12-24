@@ -189,6 +189,8 @@ export type DetailRoutes = AddProjectRoutes & {
   };
   /** An environment's localhost page in this device's webview, through its preview tunnel. */
   ThreadLocalPreview: { readonly environmentId: EnvironmentId; readonly url: string };
+  /** Picks a Chromium executable on this environment for the preview browser. */
+  PreviewBrowserFilePicker: { readonly environmentId: EnvironmentId };
   /** apps/mobile's review comment sheet for the line selection the review screen holds. */
   ThreadReviewComment: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
   /** A folder of the thread's workspace; `directory` is relative to it, the root when absent. */
@@ -380,6 +382,8 @@ export type SettingsRoutes = {
   AddProviderVariable: { readonly variableId: number };
   AddProviderSignIn: undefined;
   ServerSettings: { readonly page: ServerSettingsPage };
+  /** Picks a Chromium executable on this environment for the preview browser. */
+  PreviewBrowserFilePicker: { readonly environmentId: EnvironmentId };
   SourceControlProvider: {
     readonly environmentId: EnvironmentId;
     readonly kind: SourceControlProviderKind;

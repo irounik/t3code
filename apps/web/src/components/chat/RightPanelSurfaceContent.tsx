@@ -49,6 +49,9 @@ const DevicePanel = lazyPanel(async () => ({
   default: (await import("../device/DevicePanel")).DevicePanel,
 }));
 const FilePreviewPanel = lazyPanel(() => import("../files/FilePreviewPanel"));
+const PreviewBrowserFilePicker = lazyPanel(async () => ({
+  default: (await import("../preview/PreviewBrowserFilePicker")).PreviewBrowserFilePicker,
+}));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 
 type RightPanelTerminalProps = Omit<
@@ -437,6 +440,12 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
           }
           onClose={() => onCloseSurface(surface)}
         />
+      );
+    case "browser-file":
+      return (
+        <Suspense fallback={null}>
+          <PreviewBrowserFilePicker environmentId={props.environmentId} threadRef={threadRef} />
+        </Suspense>
       );
     case "device":
       return (

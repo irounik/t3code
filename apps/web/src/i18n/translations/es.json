@@ -12940,5 +12940,21 @@
   "8ea10b641148d528": ["Esto cierra la sesión de este cliente en ", ["environments"], "."],
   "b9d80ae67b7a9536": ["Si el otro ", ["name"], " es el mismo dispositivo, revócalo también."],
   "47418e1437520a03": ["Puede que conserve el acceso a ", ["environments"], "."],
-  "189c02b65f66cd67": ["En ", ["environments"], " puede volver a iniciar sesión con T3 Connect, porque la aprobación está desactivada."]
+  "189c02b65f66cd67": ["En ", ["environments"], " puede volver a iniciar sesión con T3 Connect, porque la aprobación está desactivada."],
+  "a67365555d8161f8": "Preview browser path",
+  "8d9e2d764b48117d": "Use the downloaded preview browser",
+  "26cba7e9b4f86ec1": "chromium chrome executable local file download headless",
+  "080216bcb7953282": "Preview browser",
+  "2d953f6a28ba58e5": "Choose file",
+  "338dfd25938677c4": "Downloaded browser",
+  "5e53fc1ab5639e33": "The save failed.",
+  "8d560f41ec7fee99": "Set a preview browser",
+  "ce93fe471803c629": "Use the downloaded browser",
+  "315bb445713b7003": "Choose browser",
+  "98d1f99f6563e083": "Choose a Chromium executable on this environment, or leave this empty to download T3 Code's headless browser. T3CODE_BROWSER_EXECUTABLE_PATH fills this in once if it has never been set.",
+  "74caef3de47a7356": "Choose a Chromium executable",
+  "7d57517d92969d77": "Open folders on this environment, then choose the browser file.",
+  "05a4ef1b26c23700": "Choose a Chromium executable",
+  "09d72aded85299f9": "Open folders on this environment, then choose the browser file.",
+  "0becf78c944f688f": "Choose a Chromium executable on this environment, or leave the download running."
 }

@@ -1343,6 +1343,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("allow disable enable open drive preview tools sessions project override")],
   },
   {
+    id: "browser-executable-path",
+    title: msg("Preview browser path"),
+    to: "/settings/browser",
+    scope: "environment-defaults",
+    searchTerms: [msg("chromium chrome executable local file download headless")],
+  },
+  {
     id: "device-sources",
     title: msg("Device sources"),
     to: "/settings/devices",

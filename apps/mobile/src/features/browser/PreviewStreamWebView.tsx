@@ -36,6 +36,7 @@ import { downloadAndShareAttachment } from "../../lib/attachmentDownload";
 import { removeDocumentPickerCacheFiles } from "../../lib/composerImages";
 import { beginForegroundHandoff } from "../../lib/foreground-handoff";
 import { usePreviewStreamAccess } from "../../state/preview";
+import { PreviewBrowserPathSetup } from "./PreviewBrowserPathSetup";
 import { previewPromptText } from "./previewPromptText";
 
 import {
@@ -182,7 +183,8 @@ export function PreviewStreamWebView(
 function AuthorizedPreviewStream({
   ref,
   ...props
-}: Omit<PreviewStreamConfiguration, "labels"> & NativeStreamBridge) {
+}: Omit<PreviewStreamConfiguration, "labels"> &
+  NativeStreamBridge & { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
   const [attempt, setAttempt] = useState(0);
   const [previousAccess, setPreviousAccess] = useState(props.access);
@@ -239,6 +241,7 @@ function AuthorizedPreviewStream({
 
 function PreviewStreamDocumentView({
   ref,
+  environmentId,
   configuration,
   interactive,
   background,
@@ -255,6 +258,7 @@ function PreviewStreamDocumentView({
   onStreaming,
   onRecoverProcess,
 }: Omit<NativeStreamBridge, "onUnauthorized" | "onRefused"> & {
+  readonly environmentId: EnvironmentId;
   readonly configuration: string;
   readonly interactive: boolean;
   readonly background: string;
@@ -669,6 +673,14 @@ function PreviewStreamDocumentView({
                 onPress={onRetry}
               />
             </View>
+          ) : null}
+          {!compact ? (
+            <PreviewBrowserPathSetup
+              environmentId={environmentId}
+              unavailable={status === "error" ? error : null}
+              previewReady={false}
+              onSaved={onRetry}
+            />
           ) : null}
         </View>
       ) : null}

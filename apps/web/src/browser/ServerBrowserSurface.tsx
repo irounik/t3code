@@ -200,6 +200,7 @@ export function ServerBrowserSurface(props: {
   readonly controlPosition?: "top" | "bottom";
   readonly onFirstFrame?: () => void;
   readonly onNoFrames?: () => void;
+  readonly onUnavailable?: (message: string | null) => void;
   readonly onViewport?: (viewport: PreviewStreamViewport) => void;
   readonly onControl?: (control: PreviewStreamControl | null) => void;
   readonly onPopup?: (tabId: string) => void;
@@ -216,6 +217,7 @@ export function ServerBrowserSurface(props: {
     controlPosition = "top",
     onFirstFrame,
     onNoFrames,
+    onUnavailable,
     onViewport,
     onControl,
     onPopup,
@@ -294,6 +296,10 @@ export function ServerBrowserSurface(props: {
     offerDownload(download, resolve),
   );
   const firstFrame = useEffectEvent(() => onFirstFrame?.());
+  const unavailableChanged = useEffectEvent((message: string | null) => {
+    setUnavailable(message);
+    onUnavailable?.(message);
+  });
   const [framesStalled, setFramesStalled] = useState(false);
   const syncNoFrameTimer = useEffectEvent((paused: boolean) => {
     if (noFrameTimerRef.current !== null) clearTimeout(noFrameTimerRef.current);
@@ -620,7 +626,7 @@ export function ServerBrowserSurface(props: {
           clearInput();
         },
         onHostSetup: setHostSetup,
-        onUnavailable: setUnavailable,
+        onUnavailable: unavailableChanged,
         onUnauthorized: () => {
           const refusals = ++unauthorizedRef.current;
           if (refusals >= MAX_UNAUTHORIZED_REFUSALS) {

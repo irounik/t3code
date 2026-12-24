@@ -88,7 +88,7 @@ Browser tabs belong to the host environment so you and your agents share them fr
 
 ### Browser host setup
 
-The first server browser tab downloads ~120 MB headless Chromium (shared with [HTML renders](./html-renders.md)). On Ubuntu 23.10+ or minimal Linux containers, run the one-time setup command on the host:
+By default, the first server browser tab downloads ~120 MB headless Chromium (shared with [HTML renders](./html-renders.md)). To use a Chromium already on the host, choose that file from **Settings → Browser → Preview browser path**, choose it on the browser tab while the download is running, or set `T3CODE_BROWSER_EXECUTABLE_PATH` before the first start. The environment variable fills the setting in once; later changes in Settings win. Leave the path empty to download the browser. A relative, missing, or non-executable path fails without falling back to a download. T3 Code does not update that browser. On Ubuntu 23.10+ or minimal Linux containers, run the one-time setup command on the host for the downloaded browser:
 
 ```sh
 sudo t3 browser setup

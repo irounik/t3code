@@ -1544,6 +1544,13 @@ export const ServerSettings = Schema.Struct({
   ),
 
   worktreesDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /**
+   * Absolute Chromium path for preview tabs and HTML renders. Null means never set, so startup
+   * can seed it once from `T3CODE_BROWSER_EXECUTABLE_PATH`. Empty uses the downloaded browser.
+   */
+  browserExecutablePath: Schema.NullOr(TrimmedString).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   /** macOS only, Labs beta: clone new worktrees from a cached checkout instead of writing every file. */
   fastWorktreeCheckout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Labs: deletes tool calls and reasoning of idle threads, and tool output from before a compaction. */
@@ -2377,6 +2384,7 @@ export const ServerSettingsPatch = Schema.Struct({
     }),
   ),
   worktreesDirectory: Schema.optionalKey(TrimmedString),
+  browserExecutablePath: Schema.optionalKey(Schema.NullOr(TrimmedString)),
   fastWorktreeCheckout: Schema.optionalKey(Schema.Boolean),
   deleteOldToolCalls: Schema.optionalKey(Schema.Boolean),
   responseStreamingMode: Schema.optionalKey(ResponseStreamingMode),
